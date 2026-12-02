@@ -103,6 +103,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
 
 	HAL_DAC_Start(&hdac, DAC_CHANNEL_1);
+	HAL_ADC_Start(&hadc1);
 
   /* USER CODE END 2 */
 
@@ -113,35 +114,92 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-		uint32_t values[] = { 0, 1024, 2048, 3072, 4095 };
-
-		for (uint32_t i = 0; i < 5; i++) {
-			uint32_t dac_value = values[i];
-
-			HAL_DAC_SetValue(&hdac,
-			DAC_CHANNEL_1,
-			DAC_ALIGN_12B_R, dac_value);
-
-			uint32_t voltage_mV = (dac_value * 3300U) / 4095U;
-
-			char message[80];
-
-			snprintf(message, sizeof(message),
-					"DAC: %lu | Voltage: %lu.%03lu V\r\n",
-					(unsigned long) dac_value,
-					(unsigned long) (voltage_mV / 1000U),
-					(unsigned long) (voltage_mV % 1000U));
-
-			HAL_UART_Transmit(&huart2, (uint8_t*) message, strlen(message),
-			HAL_MAX_DELAY);
-
-			HAL_Delay(5000);
-		}
+//		uint32_t values[] = { 0, 1024, 2048, 3072, 4095 };
+//
+//		for (uint32_t i = 0; i < 5; i++) {
+//			uint32_t dac_value = values[i];
+//
+//			HAL_DAC_SetValue(&hdac,
+//			DAC_CHANNEL_1,
+//			DAC_ALIGN_12B_R, dac_value);
+//
+//			uint32_t voltage_mV = (dac_value * 3300U) / 4095U;
+//
+//			char message[80];
+//
+//			snprintf(message, sizeof(message),
+//					"DAC: %lu | Voltage: %lu.%03lu V\r\n",
+//					(unsigned long) dac_value,
+//					(unsigned long) (voltage_mV / 1000U),
+//					(unsigned long) (voltage_mV % 1000U));
+//
+//			HAL_UART_Transmit(&huart2, (uint8_t*) message, strlen(message),
+//			HAL_MAX_DELAY);
+//
+//			HAL_Delay(5000);
+//		}
 //		DAC: 0 | Voltage: 0.000 V
 //		DAC: 1024 | Voltage: 0.825 V
 //		DAC: 2048 | Voltage: 1.650 V
 //		DAC: 3072 | Voltage: 2.475 V
 //		DAC: 4095 | Voltage: 3.300 V
+
+
+		if (HAL_ADC_PollForConversion(&hadc1, 100) == HAL_OK)
+		{
+		    uint32_t adc_value = HAL_ADC_GetValue(&hadc1);
+
+		    HAL_DAC_SetValue(
+		        &hdac,
+		        DAC_CHANNEL_1,
+		        DAC_ALIGN_12B_R,
+		        adc_value
+		    );
+
+		    uint32_t voltage_mV = (adc_value * 3300U) / 4095U;
+
+		    char message[100];
+
+		    snprintf(
+		        message,
+		        sizeof(message),
+		        "ADC: %lu | DAC: %lu | Voltage: %lu.%03lu V\r\n",
+		        (unsigned long)adc_value,
+		        (unsigned long)adc_value,
+		        (unsigned long)(voltage_mV / 1000U),
+		        (unsigned long)(voltage_mV % 1000U)
+		    );
+
+		    HAL_UART_Transmit(
+		        &huart2,
+		        (uint8_t*)message,
+		        strlen(message),
+		        HAL_MAX_DELAY
+		    );
+		}
+
+		HAL_ADC_Start(&hadc1);
+		HAL_Delay(100);
+//		ADC: 1864 | DAC: 1864 | Voltage: 1.502 V
+//		ADC: 1862 | DAC: 1862 | Voltage: 1.500 V
+//		ADC: 1857 | DAC: 1857 | Voltage: 1.496 V
+//		ADC: 1870 | DAC: 1870 | Voltage: 1.506 V
+//		ADC: 1864 | DAC: 1864 | Voltage: 1.502 V
+//		ADC: 1865 | DAC: 1865 | Voltage: 1.502 V
+//		ADC: 1868 | DAC: 1868 | Voltage: 1.505 V
+//		ADC: 1866 | DAC: 1866 | Voltage: 1.503 V
+//		ADC: 1862 | DAC: 1862 | Voltage: 1.500 V
+//		ADC: 1860 | DAC: 1860 | Voltage: 1.498 V
+//		ADC: 1866 | DAC: 1866 | Voltage: 1.503 V
+//		ADC: 1863 | DAC: 1863 | Voltage: 1.501 V
+//		ADC: 1863 | DAC: 1863 | Voltage: 1.501 V
+//		ADC: 1869 | DAC: 1869 | Voltage: 1.506 V
+//		ADC: 1869 | DAC: 1869 | Voltage: 1.506 V
+//		ADC: 1864 | DAC: 1864 | Voltage: 1.502 V
+//		ADC: 1865 | DAC: 1865 | Voltage: 1.502 V
+//		ADC: 1866 | DAC: 1866 | Voltage: 1.503 V
+//		ADC: 1864 | DAC: 1864 | Voltage: 1.502 V
+
 	}
   /* USER CODE END 3 */
 }
