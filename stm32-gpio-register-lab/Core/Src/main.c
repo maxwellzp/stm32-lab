@@ -46,6 +46,50 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 
+typedef struct
+{
+    GPIO_TypeDef *port;
+    uint16_t pin;
+
+    GPIO_PinState raw_state;
+    GPIO_PinState stable_state;
+    GPIO_PinState previous_state;
+
+    uint32_t last_change_time;
+
+} Button_t;
+
+
+Button_t button1 =
+{
+    .port = GPIOA,
+    .pin = GPIO_PIN_10,
+    .raw_state = GPIO_PIN_SET,
+    .stable_state = GPIO_PIN_SET,
+	.previous_state = GPIO_PIN_SET,
+    .last_change_time = 0
+};
+
+Button_t button2 =
+{
+    .port = GPIOB,
+    .pin = GPIO_PIN_3,
+    .raw_state = GPIO_PIN_SET,
+    .stable_state = GPIO_PIN_SET,
+    .previous_state = GPIO_PIN_SET,
+    .last_change_time = 0
+};
+
+Button_t button3 =
+{
+    .port = GPIOB,
+    .pin = GPIO_PIN_5,
+    .raw_state = GPIO_PIN_SET,
+    .stable_state = GPIO_PIN_SET,
+    .previous_state = GPIO_PIN_SET,
+    .last_change_time = 0
+};
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -58,6 +102,27 @@ static void MX_USART2_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+void Button_Update(Button_t *button)
+{
+    GPIO_PinState current_state;
+
+    // Read physical GPIO state
+    current_state = HAL_GPIO_ReadPin(button->port, button->pin);
+
+    // Detect raw state change
+    if (current_state != button->raw_state)
+    {
+        button->raw_state = current_state;
+        button->last_change_time = HAL_GetTick();
+    }
+
+    // Check if state remained unchanged for 20 ms
+    if ((HAL_GetTick() - button->last_change_time) >= 20U)
+    {
+        button->stable_state = button->raw_state;
+    }
+}
 
 /* USER CODE END 0 */
 
@@ -172,27 +237,35 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 	while (1) {
+		// Update button states
+		Button_Update(&button1);
+		Button_Update(&button2);
+		Button_Update(&button3);
 
-		// Button 1 - PA10 controls Red LED - PB4
-		if ((GPIOA->IDR & (1U << 10)) == 0U) {
-			GPIOB->BSRR = (1U << 4);   // LED ON
-		} else {
-			GPIOB->BSRR = (1U << 20);  // LED OFF
+		// Button 1: PA10 -> Red LED: PB4
+		if ((button1.previous_state == GPIO_PIN_SET)
+				&& (button1.stable_state == GPIO_PIN_RESET)) {
+			GPIOB->ODR ^= (1U << 4);
 		}
 
-		// Button 2 - PB3 controls Yellow LED - PB10
-		if ((GPIOB->IDR & (1U << 3)) == 0U) {
-			GPIOB->BSRR = (1U << 10);  // LED ON
-		} else {
-			GPIOB->BSRR = (1U << 26);  // LED OFF
+		button1.previous_state = button1.stable_state;
+
+		// Button 2: PB3 -> Yellow LED: PB10
+		if ((button2.previous_state == GPIO_PIN_SET)
+				&& (button2.stable_state == GPIO_PIN_RESET)) {
+			GPIOB->ODR ^= (1U << 10);
 		}
 
-		// Button 3 - PB5 controls Green LED - PC7
-		if ((GPIOB->IDR & (1U << 5)) == 0U) {
-			GPIOC->BSRR = (1U << 7);   // LED ON
-		} else {
-			GPIOC->BSRR = (1U << 23);  // LED OFF
+		button2.previous_state = button2.stable_state;
+
+		// Button 3: PB5 -> Green LED: PC7
+		if ((button3.previous_state == GPIO_PIN_SET)
+				&& (button3.stable_state == GPIO_PIN_RESET)) {
+			GPIOC->ODR ^= (1U << 7);
 		}
+
+		button3.previous_state = button3.stable_state;
+
 		/* USER CODE END WHILE */
 
 		/* USER CODE BEGIN 3 */
